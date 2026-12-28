@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f2">
+<meta name="description" content="One rack. Two lifters. Get exact, paired plate changes for a shared bar using a Hevy routine or a custom session.">
+<title>Plate Relay · One bar, two lifters</title>
+<link rel="icon" href="/mark.svg">
+<link rel="preload" as="font" type="font/ttf" href="/fonts/BarlowCondensed-800.ttf" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<!--IMPORT-->
+<svg id="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M4 8h4m4 0h8M4 16h9m4 0h3"/><circle cx="10" cy="8" r="2.5"/><circle cx="15" cy="16" r="2.5"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v.1"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5 11-12"/></symbol>
+<symbol id="reload" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></symbol>
+</svg>
+<header><nav class="wrap" aria-label="Main">
+<div class="brand"><img src="/mark.svg" alt="" width="39" height="39">PLATE RELAY</div>
+<div class="buttons">
+<button class="muted" id="forget" hidden>Clear import</button>
+<button class="primary" id="import"><svg><use href="#download"/></svg><span>Import<span class="wide"> from</span> Hevy</span></button>
+</div></nav></header>
+<main class="wrap">
+<noscript>Enable JavaScript to run the plate planner.</noscript>
+<div class="heading">
+<div><div class="kicker"><span id="source">Demo session</span><span class="dot"></span><span id="bar"></span></div>
+<h1 id="lift">Bench press</h1></div>
+<button class="outline" id="edit"><svg><use href="#tune"/></svg>Edit<span class="wide">&nbsp;session</span></button>
+</div>
+<div class="layout">
+<section class="board" aria-label="Current bar load">
+<div class="head">
+<div class="who"><span id="lifter" class="badge"></span><div><b id="athlete"></b><small id="athleteSet"></small></div></div>
+<span class="turn" id="progress"></span>
+</div>
+<div id="stage" aria-live="polite" aria-atomic="true">
+<div class="weight"><strong id="mass"></strong><span id="unit"></span></div>
+<div class="barbell" id="drawing" aria-hidden="true"></div>
+<div class="load"><b>Per side</b><span id="stack" aria-label="Loaded plates"></span><small>Inside → out</small></div>
+<div class="action"><div class="action-heading"><b id="stepTitle"></b><span id="moves"></span></div><div id="instructions"></div></div>
+</div>
+<div class="navigation"><button id="back" aria-label="Previous turn"><svg><use href="#arrow"/></svg></button>
+<button class="lime" id="next"><span id="nextText"></span><svg id="nextIcon"><use href="#arrow"/></svg></button></div>
+</section>
+<aside>
+<section class="panel impact">
+<div class="flex"><h2>Plate moves</h2><button class="icon" id="info" aria-label="How the comparison works"><svg><use href="#help"/></svg></button></div>
+<div class="scores"><div class="metric"><strong id="total"></strong><span id="versus"></span></div><span id="saving"></span></div>
+<div class="rail"><div id="track"></div></div>
+<p id="switchTip" class="help" hidden>Comparison only. Check the full stack before switching plans mid-session.</p>
+<div class="compare" role="group" aria-label="Compare plans"><button id="relay" aria-pressed="true">Relay plan</button><button id="baseline" aria-pressed="false">Fewest per set</button></div>
+</section>
+<section class="panel order">
+<div class="flex"><h2>Up on the bar</h2><span id="rounds"></span></div>
+<div id="sequence"></div>
+</section>
+</aside></div>
+<footer><span>Independent companion for Hevy</span><button id="reset">Load demo</button><a href="/privacy" target="_blank" rel="noopener">Privacy</a></footer>
+</main>
+
+<dialog id="setup" aria-labelledby="setuptitle">
+<form id="editor">
+<div class="flex"><h2 id="setuptitle">Edit session</h2><button type="button" class="icon close" aria-label="Close"><svg><use href="#x"/></svg></button></div>
+<div class="body">
+<label class="field">Exercise<input id="name" required maxlength="55" autocomplete="off"></label>
+<div class="cols">
+<label class="field">Unit<select id="measure"><option value="kg">Kilograms</option><option value="lb">Pounds</option></select></label>
+<label class="field">Empty bar<input id="shaft" required type="number" min="0.001" max="1500" step="0.001" inputmode="decimal"></label>
+</div>
+<p class="help">Changing units resets the rack and clears the totals below.</p>
+<h3>Sets <span>· total weight including the bar</span></h3>
+<p class="help">Separate sets with commas. Leave one row empty for solo mode.</p>
+<label class="weights"><span class="badge">A</span><input id="setA" aria-label="Lifter A set totals" placeholder="50, 50, 50" autocomplete="off" maxlength="180"></label>
+<label class="weights"><span class="badge b">B</span><input id="setB" aria-label="Lifter B set totals" placeholder="60, 60, 60" autocomplete="off" maxlength="180"></label>
+<div class="cols">
+<label class="field">Goes first<select id="first"><option value="A">Lifter A</option><option value="B">Lifter B</option></select></label>
+<label class="field">Max plates per side<select id="slots"></select></label>
+</div>
+<h3>Plate inventory <span>· matching pairs</span></h3>
+<p class="help">Enter one weight and how many pairs you have. One pair goes on both sides.</p>
+<div id="inventory"></div>
+<button class="link" id="add" type="button">+ Add plate size</button>
+<p class="help">Each sleeve takes up to your limit, heaviest inside. Confirm physical fit and use collars before lifting.</p>
+</div>
+<div class="dialog-bottom"><div id="issue" role="alert" hidden></div><button class="primary apply">Plan handoffs <svg><use href="#arrow"/></svg></button></div>
+</form>
+</dialog>
+<dialog id="about" aria-labelledby="abouttitle">
+<div class="flex"><h2 id="abouttitle">Counting every plate</h2><button class="icon close" aria-label="Close"><svg><use href="#x"/></svg></button></div>
+<div class="body prose">
+<p>Adding or removing one plate on one side counts as one move. Both sides count. We start with the empty bar and stop at the final loaded set. Collars are separate.</p>
+<h3>Relay plan</h3>
+<p>We look across all the turns for the fewest total moves. Each sleeve mirrors the other, with heavier plates inside. To reach an inner plate, the outer ones have to come off first.</p>
+<h3>Fewest per set</h3>
+<p>The comparison uses the fewest plates for each set independently. If tied, it picks the heaviest available plate first. Switch plans before loading, or check the entire stack again before continuing.</p>
+<p id="example"></p>
+<p>This is a loading calculation. Always check the bar, actual plate fit, balance and collars before use.</p>
+</div>
+</dialog>
+<dialog id="connect" aria-labelledby="connecttitle">
+<div class="flex"><h2 id="connecttitle">Import from Hevy</h2><button type="button" class="icon close" aria-label="Close"><svg><use href="#x"/></svg></button></div>
+<div class="body prose">
+<div id="error" role="alert" hidden></div>
+<div id="chooser" hidden>
+<p>Choose a barbell exercise. Only use weights that represent the full loaded bar.</p>
+<label class="field">Routine<select id="routine"></select></label>
+<label class="field">Exercise<select id="exercise"></select></label>
+<label class="field">Rack unit<select id="importUnit"><option value="kg">Kilograms (Hevy source)</option><option value="lb">Pounds (converted)</option></select></label>
+<p id="preview"></p><p id="note" class="help"></p>
+<button class="primary apply" id="choose">Use for lifter A <svg><use href="#arrow"/></svg></button>
+</div>
+<form method="post" action="/oauth/start" id="oauth">
+<p>Use your saved sets for lifter A. Add your partner’s totals by hand. Only use this on your own screen.</p>
+<p>Plate Relay requests <strong>read-only routine access</strong> to get exercise names and weights. Hevy also sends account details automatically. The server discards those details and tokens after a single import.</p>
+<p>Only this tab keeps the plan. Leaving to sign in replaces your current session. <a href="/privacy" target="_blank" rel="noopener">Privacy &amp; deletion</a></p>
+<div id="availability" class="notice"></div>
+<label class="agree" id="agree"><input type="checkbox" name="consent" value="yes" required>I consent to Plate Relay processing my routine data, including any health information it contains, solely to plan plate changes for this session.</label>
+<button type="submit" id="authorize" class="primary apply" disabled>Continue to Hevy <svg><use href="#arrow"/></svg></button>
+<button class="outline apply" type="button" id="manual">Enter sets manually</button>
+</form>
+</div>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body></html>

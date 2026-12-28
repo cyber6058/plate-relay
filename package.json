@@ -1,0 +1,12 @@
+{
+  "name": "plate-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Optimize plate changes for two lifters sharing one bar.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
