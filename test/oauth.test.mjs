@@ -89,6 +89,20 @@ test('two mock pages, auth methods, minimization, escaping and nonnumeric sets',
   assert.equal(data.routines.length,2)
   assert.deepEqual(data.routines[0],{title,exercises:[{title:'Press',kg:[50,null,55]}]})
 })
+test('credentialed requests reject redirects without following them',async()=>{
+  const {callback}=await redirect()
+  for (const phase of [1,2]) {
+    let requests=0
+    const data=await result(callback(),async (url,opts)=>{
+      assert.equal(opts.redirect,'manual')
+      requests++
+      if (requests<phase) return token()
+      return Response.redirect('https://example.org/elsewhere',307)
+    })
+    assert.equal(data.error,phase===1?'exchange':'routines')
+    assert.equal(requests,phase)
+  }
+})
 test('mock API failures are bounded and private',async()=>{
   const {callback}=await redirect()
   const afterToken=status=>async url=>url.endsWith('/api/token')?token():new Response(null,{status})

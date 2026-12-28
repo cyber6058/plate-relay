@@ -53,7 +53,8 @@ export function simplify(r) {
 async function exchange(code,env,send) {
   const body = new URLSearchParams({grant_type:'authorization_code',code,
     client_id:env.HEVY_CLIENT_ID,client_secret:env.HEVY_CLIENT_SECRET})
-  const opts={redirect:'error',signal:AbortSignal.timeout(18000)}
+  // Inspect the first response only. Redirects fail the ok check on both runtimes.
+  const opts={redirect:'manual',signal:AbortSignal.timeout(18000)}
   const response = await send(identity+'/api/token',{...opts,method:'POST',body,
     headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'}})
   if (!response.ok) return {error:response.status===429?'limit':'exchange'}
