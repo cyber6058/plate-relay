@@ -4,7 +4,7 @@ Two lifters. One bar. Fewer plate changes.
 
 [Try the six-turn demo](https://plate-relay.cyber6058.workers.dev/) · [Privacy](https://plate-relay.cyber6058.workers.dev/privacy)
 
-The current public build uses sample weights or manual input. Live import is disabled until Hevy authorization and integration testing are complete.
+The public demo works without an account. During Hevy review, use the provided test link in the browser where you want to import a routine. It enables the import button for two hours. You still sign in directly with Hevy and grant read-only access.
 
 Plate Relay is an independent companion for Hevy. It takes one lifter's planned weights from a routine and interleaves them with a partner’s totals. The display tells the person holding the phone exactly which plates to keep, remove and add on each sleeve.
 
@@ -42,7 +42,8 @@ Use the [Developer Portal](https://developers.hevy.com/), [authentication guide]
 | APP_ORIGIN | Canonical HTTPS origin, no path. Loopback HTTP is accepted for local runs. |
 | HEVY_CLIENT_ID | App client ID from Hevy |
 | HEVY_CLIENT_SECRET | Confidential OAuth secret. Enter using a secret manager. |
-| SUPPORT_EMAIL | A public project support address, displayed in the privacy notice |
+| SUPPORT_EMAIL or SUPPORT_URL | A public project support email address or GitHub issues URL, displayed in the privacy notice |
+| HEVY_REVIEW_PATH | During review, set a private 20–80 character lowercase alphanumeric slug. Share the resulting /review/… link only with designated testers. Remove this setting only after approval. |
 
 The browser posts an explicit consent to `/oauth/start`. A random, ten-minute HTTP-only state cookie binds the callback to this browser. The server exchanges the one-time code at Hevy, reads up to five pages of ten routines from `GET /v1/routines`, and immediately discards the tokens and identity fields. No workout, body, profile or modification scope is requested. The UI receives only routine names, exercise titles and set weights. An incomplete exercise or a lift with more than 16 sets is flagged. Enter it manually if necessary. Use total loaded bar weights, including the bar. The optional pounds converter displays its rounding before import.
 

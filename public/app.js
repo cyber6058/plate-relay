@@ -20,6 +20,7 @@ let imported=null, problem=null, config=null
 if(payload) {
   history.replaceState(null,'','/')
   const data=JSON.parse(payload.textContent)
+  payload.textContent=''
   payload.remove()
   if(data.error) problem=data.error
   else if(data.routines?.length) imported=data
@@ -251,7 +252,7 @@ function showConfig() {
   $('agree').hidden=$('authorize').hidden=!config?.ready
   $('authorize').disabled=!config?.ready
   $('availability').hidden=Boolean(config?.ready)
-  put('availability',config?.ready?'':config?'This demo runs without Hevy credentials. Enter set totals manually or use the sample session.':'Checking availability…')
+  put('availability',config?.ready?'':config?.review?'Hevy import is in limited testing. Open your invitation link in this browser or enter your sets manually.':config?'This demo runs without Hevy credentials. Enter set totals manually or use the sample session.':'Checking availability…')
 }
 function routine() { return imported.routines[Number($('routine').value)] }
 function exercise() { return routine().exercises[Number($('exercise').value)] }

@@ -12,13 +12,20 @@ const rules = {
 const identity = 'https://hevy.com'
 const pageSize = 10
 const maxPages = 5
-function conf(env,url) {
+function conf(env,url,req) {
   const secure = url.protocol === 'https:'
   const origin = String(env.APP_ORIGIN || '').replace(/\/$/,'')
-  const contact = /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(env.SUPPORT_EMAIL) ? env.SUPPORT_EMAIL : ''
+  const contact = /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(env.SUPPORT_EMAIL) ? env.SUPPORT_EMAIL :
+    /^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/issues$/.test(env.SUPPORT_URL) ? env.SUPPORT_URL : ''
   const allowed = secure || ['localhost','127.0.0.1'].includes(url.hostname)
-  const ready = Boolean(origin===url.origin && allowed && env.HEVY_CLIENT_ID && env.HEVY_CLIENT_SECRET && contact)
-  return {origin,ready,contact,secure}
+  const configured = Boolean(origin===url.origin && allowed && env.HEVY_CLIENT_ID && env.HEVY_CLIENT_SECRET && contact)
+  // Only invited testers may start OAuth while Hevy reviews the integration.
+  const review=Boolean(env.HEVY_REVIEW_PATH)
+  const path=review && /^[a-z0-9-]{20,80}$/.test(env.HEVY_REVIEW_PATH) ? env.HEVY_REVIEW_PATH : ''
+  const ticket=path && (secure?'__Host-relay_test=':'relay_test=')+path
+  const invited=Boolean(ticket && (req.headers.get('cookie')||'').split(';').some(c=>c.trim()===ticket))
+  const ready=configured && (!review || invited)
+  return {origin,ready,contact,secure,review,ticket,invite:configured && path && url.pathname==='/review/'+path}
 }
 function cookie({secure},value) {
   const name=secure?'__Host-plate_relay':'plate_relay'
@@ -66,8 +73,13 @@ async function exchange(code,env,send) {
   return {routines,more:true}
 }
 export async function route(req,env,asset,send=fetch) {
-  const url=new URL(req.url), path=url.pathname, config=conf(env,url)
+  const url=new URL(req.url), path=url.pathname, config=conf(env,url,req)
   const plain=(msg,status)=>new Response(msg,{status,headers:{...rules,'Content-Type':'text/plain; charset=utf-8'}})
+  if(path.startsWith('/review/')) {
+    if(req.method!=='GET' || !config.invite) return plain('Invitation not found.',404)
+    return new Response(null,{status:303,headers:{...rules,Location:config.origin+'/',
+      'Set-Cookie':config.ticket+'; Path=/; HttpOnly; SameSite=Lax; Max-Age=7200'+(config.secure?'; Secure':'')}})
+  }
   if(path==='/oauth/start') {
     if(req.method!=='POST') return plain('Use the import button to begin.',405)
     if(!config.ready) return plain('Hevy import is not configured on this host. Return to the demo.',503)
@@ -80,7 +92,7 @@ export async function route(req,env,asset,send=fetch) {
   }
   if(req.method!=='GET' && req.method!=='HEAD') return plain('Method not allowed.',405)
   if(path==='/api/status') {
-    return Response.json({ready:config.ready,contact:config.contact},{headers:rules})
+    return Response.json({ready:config.ready,contact:config.contact,...(config.review?{review:true}:{})},{headers:rules})
   }
   if(path==='/oauth/callback') {
     const q=url.searchParams

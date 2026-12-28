@@ -33,6 +33,27 @@ test('start checks host, consent, methods and app configuration',async()=>{
   const status=await (await route(request('/api/status'),env,asset)).json()
   assert.deepEqual(status,{ready:true,contact:env.SUPPORT_EMAIL})
 })
+test('only invited testers can start imports during review, while the demo stays open',async()=>{
+  const slug='this-is-only-a-fixture'
+  const settings={...env,SUPPORT_EMAIL:'',SUPPORT_URL:'https://github.com/example/project/issues',HEVY_REVIEW_PATH:slug}
+  const run=r=>route(r,settings,asset)
+  assert.equal((await run(request('/'))).status,200)
+  assert.equal((await run(request('/review/wrong'))).status,404)
+  assert.equal((await run(post())).status,503)
+  const status=await (await run(request('/api/status'))).json()
+  assert.deepEqual(status,{ready:false,review:true,contact:settings.SUPPORT_URL})
+  const access=await run(request('/review/'+slug))
+  assert.equal(access.status,303)
+  assert.equal(access.headers.get('location'),root+'/')
+  const ticket=access.headers.get('set-cookie')
+  assert.match(ticket,/HttpOnly; SameSite=Lax; Max-Age=7200; Secure/)
+  const r=post()
+  r.headers.set('cookie',ticket.split(';')[0])
+  const begin=await run(r)
+  assert.equal(begin.status,303)
+  assert.ok(!begin.headers.get('location').includes(slug))
+  assert.equal((await route(r,{...settings,HEVY_REVIEW_PATH:'invalid'},asset)).status,503)
+})
 test('state changes, callback is exact and cookie is temporary and private',async()=>{
   const {u,cookie,state}=await redirect()
   assert.equal(u.origin+u.pathname,'https://hevy.com/oauth/authorize')
