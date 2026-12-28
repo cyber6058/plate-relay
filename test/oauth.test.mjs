@@ -113,9 +113,27 @@ test('mock API failures are bounded and private',async()=>{
   assert.equal(reads,5)
   assert.equal(data.more,true)
 })
+test('walkthrough requests retain partial responses without forwarding cookies',async()=>{
+  const mock={ASSETS:{fetch:(url,options)=>{
+    assert.equal(url,root+'/relay.mp4')
+    assert.deepEqual(options.headers,{Range:'bytes=0-2'})
+    return new Response('abc',{status:206,headers:{'content-range':'bytes 0-2/123','content-type':'video/mp4'}})
+  }}}
+  const res=await worker.fetch(request('/relay.mp4',{headers:{Range:'bytes=0-2',cookie:'private'}}),mock)
+  assert.equal(res.status,206)
+  assert.equal(res.headers.get('content-range'),'bytes 0-2/123')
+  assert.equal(await res.text(),'abc')
+})
+test('video seeks also work when the static host only serves full clips',async()=>{
+  for(const [range,status,body] of [['0-1',206,'ab'],['2-',206,'cde'],['-2',206,'de'],['7-9',416,'']]){
+    const res=await route(request('/relay.mp4',{headers:{Range:'bytes='+range}}),{},()=>new Response('abcde'))
+    assert.equal(res.status,status)
+    assert.equal(await res.text(),body)
+  }
+})
 test('Worker serves protected pages, demo and assets without any credential',async()=>{
   const mock={ASSETS:{fetch:url=>asset(new URL(url).pathname)}}
-  for (const path of ['/','/privacy','/privacy.html','/app.js','/fonts/Manrope-600.ttf','/api/status']) {
+  for (const path of ['/','/privacy','/privacy.html','/app.js','/demo.html','/demo.css','/fonts/Manrope-600.ttf','/api/status']) {
     const r=await worker.fetch(request(path),mock)
     assert.equal(r.status,200,path)
     assert.equal(r.headers.get('referrer-policy'),'strict-origin')

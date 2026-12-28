@@ -2,7 +2,7 @@
 
 Two lifters. One bar. Fewer plate changes.
 
-[Try the six-turn demo](https://plate-relay.cyber6058.workers.dev/) · [Privacy](https://plate-relay.cyber6058.workers.dev/privacy)
+[Try the six-turn demo](https://plate-relay.cyber6058.workers.dev/) · [Watch the walkthrough](https://plate-relay.cyber6058.workers.dev/demo.html) · [Privacy](https://plate-relay.cyber6058.workers.dev/privacy)
 
 The public demo works without an account. During Hevy review, use the provided test link in the browser where you want to import a routine. It enables the import button for two hours. You still sign in directly with Hevy and grant read-only access.
 

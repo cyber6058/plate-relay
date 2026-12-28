@@ -6,8 +6,10 @@ import {route} from './functions/gateway.mjs'
 const port = Number(process.env.PORT || 8787)
 const host = process.env.HOST || '127.0.0.1'
 const ctype={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml'}
+ctype['.mp4']='video/mp4'
+ctype['.jpg']='image/jpeg'
 export async function asset(path) {
-  if (!/^\/(?:fonts\/)?[\w-]+\.[a-z]+$/.test(path) || !ctype[extname(path)]) return new Response(null,{status:404})
+  if (!/^\/(?:fonts\/)?[\w-]+\.[a-z0-9]+$/.test(path) || !ctype[extname(path)]) return new Response(null,{status:404})
   try { return new Response(await readFile(new URL('./public'+path,import.meta.url)),{headers:{'Content-Type':ctype[extname(path)]}}) }
   catch { return new Response(null,{status:404}) }
 }

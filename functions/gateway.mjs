@@ -114,9 +114,23 @@ export async function route(req,env,asset,send=fetch) {
       {headers:{...rules,'Content-Type':'text/html; charset=utf-8','Set-Cookie':cookie(config,'')}})
   }
   const resource = await asset(path==='/'?'/index.html':path==='/privacy'?'/privacy.html':path)
-  if(!resource.ok) return plain('Not found',404)
+  if(!resource.ok) return resource.status===416 ? plain('Invalid range',416) : plain('Not found',404)
   const headers = new Headers(resource.headers)
   for(const [key,value] of Object.entries(rules)) headers.set(key,value)
+  if(path==='/relay.mp4' && resource.status===200) {
+    headers.set('Accept-Ranges','bytes')
+    const range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range')||'')
+    if(req.method==='GET' && range && (range[1]||range[2])) {
+      // Some static hosts return the entire small clip even for a range request.
+      const file=await resource.arrayBuffer(), size=file.byteLength
+      const start=range[1]?Number(range[1]):Math.max(0,size-Number(range[2]))
+      const end=range[1] && range[2]?Math.min(size-1,Number(range[2])):size-1
+      if(start>end) return new Response(null,{status:416,headers:{...rules,'Content-Range':'bytes */'+size}})
+      headers.set('Content-Range','bytes '+start+'-'+end+'/'+size)
+      headers.set('Content-Length',String(end-start+1))
+      return new Response(file.slice(start,end+1),{headers,status:206})
+    }
+  }
   if(/\.(ttf|css|js|svg)$/.test(path)) headers.set('Cache-Control','public, max-age=300')
-  return new Response(req.method==='HEAD'?null:resource.body,{headers})
+  return new Response(req.method==='HEAD'?null:resource.body,{headers,status:resource.status})
 }

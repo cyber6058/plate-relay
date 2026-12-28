@@ -5,6 +5,9 @@ export default {
     const asset=path=>{
       const target=new URL(origin)
       target.pathname=path
+      if(path==='/relay.mp4' && request.headers.has('range')){
+        return env.ASSETS.fetch(target.href,{headers:{Range:request.headers.get('range')}})
+      }
       return env.ASSETS.fetch(target.href)
     }
     return route(request,env,asset)
